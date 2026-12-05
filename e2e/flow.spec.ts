@@ -77,6 +77,7 @@ test("19. end-to-end: accounts, IOUs, edit, filter, export, restore, logout", as
   // Edit an entry: change the lunch to 300
   await page.goto("/transactions");
   await page.getByRole("link", { name: /Food/ }).click();
+  await page.getByRole("link", { name: /^Edit Food/ }).click();
   await page.getByLabel("Amount (₹)").fill("300");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(/\/transactions$/);
@@ -86,7 +87,7 @@ test("19. end-to-end: accounts, IOUs, edit, filter, export, restore, logout", as
   await page.goto("/transactions?type=lend");
   await expect(page.getByRole("link", { name: /Lent to/ })).toHaveCount(2);
   await page.goto("/transactions?q=thali");
-  await expect(page.getByRole("link")).toContainText([/Food/]);
+  await expect(page.getByRole("link", { name: /Food/ })).toBeVisible();
   await shot(page, "07-transactions-filtered-390");
 
   // Overview reflects only spending/income, not IOUs

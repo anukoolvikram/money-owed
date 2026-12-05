@@ -52,8 +52,7 @@ export default async function HomePage() {
             <Money paise={totals.iOwe} tone="out" className="text-xl font-semibold" />
           </Card>
         </div>
-        <Card className="mt-3 flex items-center justify-between">
-          <p className="text-sm text-muted">{net > 0n ? "Net: you'll get" : net < 0n ? "Net: you owe" : "Net"}</p>
+        <Card className="mt-3 items-center text-center">
           <Money paise={net} sign="always" tone={net > 0n ? "in" : net < 0n ? "out" : "neutral"} className="text-xl font-semibold" />
         </Card>
 
@@ -80,7 +79,6 @@ export default async function HomePage() {
                         <Money paise={n} sign="always" tone={n > 0n ? "in" : "out"} className="shrink-0 font-semibold" />
                       )}
                     </Link>
-                    <RemovePerson id={p.id} name={p.name} />
                   </li>
                 );
               })}

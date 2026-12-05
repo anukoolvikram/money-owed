@@ -1,28 +1,26 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { deleteTransactionAction } from "@/app/actions/ledger";
 import { ConfirmDialog } from "./client";
-import { useFresh } from "./fresh-data";
+import { buttonClass } from "./ui";
 
-const iconBtn = "inline-flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-surface-2 hover:text-ink";
-
-/** Edit / Delete buttons shown beside one entry. */
-export function EntryActions({ id, version, label }: { id: string; version: number; label: string }) {
+/** Edit / Delete buttons on an entry's details page. After deleting, goes to `afterDelete`. */
+export function EntryActions({ id, version, label, afterDelete }: { id: string; version: number; label: string; afterDelete: string }) {
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const fresh = useFresh();
+  const router = useRouter();
 
   function remove() {
-    const shown = fresh.begin();
     start(async () => {
       try {
         const res = await deleteTransactionAction({ id, version });
         if (!res.ok) return setError(res.message);
-        await shown(); // keep spinning until the entry is gone from the page
-        setConfirm(false);
+        router.replace(afterDelete);
+        router.refresh();
       } catch {
         setError("Not deleted: could not reach the server.");
       }
@@ -30,21 +28,20 @@ export function EntryActions({ id, version, label }: { id: string; version: numb
   }
 
   return (
-    <span className="flex shrink-0 items-center">
-      <Link href={`/transactions/${id}`} className={iconBtn} aria-label={`Edit ${label}`} title="Edit">
-        <Pencil size={17} aria-hidden />
+    <div className="mt-3 flex gap-2">
+      <Link href={`/transactions/${id}/edit`} className={`${buttonClass("secondary")} flex-1`} aria-label={`Edit ${label}`}>
+        <Pencil size={16} aria-hidden /> Edit
       </Link>
       <button
         type="button"
-        className={`${iconBtn} hover:text-danger`}
+        className={`${buttonClass("danger")} flex-1`}
         aria-label={`Delete ${label}`}
-        title="Delete"
         onClick={() => {
           setError(null);
           setConfirm(true);
         }}
       >
-        <Trash2 size={17} aria-hidden />
+        <Trash2 size={16} aria-hidden /> Delete
       </button>
       <ConfirmDialog
         open={confirm}
@@ -58,6 +55,6 @@ export function EntryActions({ id, version, label }: { id: string; version: numb
         <p>{label}</p>
         {error && <p className="mt-2 text-sm text-danger" role="alert">{error}</p>}
       </ConfirmDialog>
-    </span>
+    </div>
   );
 }

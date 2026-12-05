@@ -3,19 +3,18 @@ import { notFound } from "next/navigation";
 import { requireOwnerPage } from "@/server/auth/guard";
 import { db } from "@/server/db/client";
 import { getTransaction } from "@/server/services/transactions";
-import { getEntryFormData } from "@/server/services/form-data";
 import { ServiceError } from "@/server/services/errors";
-import { EntryForm } from "@/components/entry-form";
-import { QuickIou } from "@/components/quick-iou";
-import { listPeople } from "@/server/services/people";
-import { ownerToday } from "@/server/services/settings";
-import { Main, PageHeader } from "@/components/ui";
-import { paiseToInput } from "@/lib/money";
-import { iouDelta } from "@/lib/txn-types";
+import { Card, Main, PageHeader } from "@/components/ui";
+import { EntryActions } from "@/components/entry-actions";
+import { PersonAvatar } from "@/components/person-avatar";
+import { describeTxn, TxnAmount } from "@/components/txn-row";
+import { formatDate } from "@/lib/dates";
+import { formatINR } from "@/lib/money";
+import { PAYMENT_LABELS } from "@/lib/txn-types";
 
-export const metadata: Metadata = { title: "Edit entry" };
+export const metadata: Metadata = { title: "Entry" };
 
-export default async function EditEntryPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EntryDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const owner = await requireOwnerPage();
   const { id } = await params;
   let t;
@@ -25,45 +24,41 @@ export default async function EditEntryPage({ params }: { params: Promise<{ id: 
     if (e instanceof ServiceError && e.code === "not_found") notFound();
     throw e;
   }
-  if ((t.type === "lend" || t.type === "borrow") && t.personId) {
-    const [people, today] = await Promise.all([listPeople(db(), owner), ownerToday(db(), owner)]);
-    // Keep the entry's own person in the list even if they were archived since.
-    const options = people.some((p) => p.id === t.personId) ? people : [...people, { id: t.personId, name: t.personName ?? "?", label: t.personLabel }];
-    const back = `/people/${t.personId}`;
-    return (
-      <>
-        <PageHeader title="Edit" back={back} />
-        <Main>
-          <QuickIou
-            today={today}
-            people={options.map((p) => ({ id: p.id, name: p.name, label: p.label }))}
-            editing={{ id: t.id, version: t.version, type: t.type, amount: paiseToInput(BigInt(t.amountPaise)), date: t.date, note: t.note ?? "", personId: t.personId, back }}
-          />
-        </Main>
-      </>
-    );
-  }
-  const data = await getEntryFormData(db(), owner, { accountIds: [t.accountId, t.toAccountId], categoryId: t.categoryId, personId: t.personId });
+  const { label, iou, fullTitle } = describeTxn(t);
+  const back = iou && t.personId ? `/people/${t.personId}` : "/transactions";
+
+  const rows: [string, string][] = [["Type", iou ? fullTitle : label.short], ["Date", formatDate(t.date)]];
+  if (t.type === "transfer") rows.push(["From", t.accountName], ["To", t.toAccountName ?? "—"]);
+  else rows.push(["Account", t.accountName]);
+  if (t.categoryName) rows.push(["Category", t.categoryName]);
+  if (t.paymentMethod) rows.push(["Paid by", PAYMENT_LABELS[t.paymentMethod]]);
+  if (t.note) rows.push(["Note", t.note]);
+
   return (
     <>
-      <PageHeader title="Edit entry" back="/transactions" />
+      <PageHeader title="Entry" back={back} />
       <Main>
-        <EntryForm
-          data={data}
-          editing={{
-            id: t.id,
-            version: t.version,
-            type: t.type,
-            amount: paiseToInput(BigInt(t.amountPaise)),
-            date: t.date,
-            accountId: t.accountId,
-            toAccountId: t.toAccountId,
-            categoryId: t.categoryId,
-            personId: t.personId,
-            note: t.note,
-            paymentMethod: t.paymentMethod,
-            ownIouDeltaPaise: iouDelta(t.type, BigInt(t.amountPaise)).toString(),
-          }}
+        <Card className="flex flex-col items-center gap-2 py-6 text-center">
+          {iou && t.personId && <PersonAvatar id={t.personId} name={t.personName ?? "?"} color={t.personColor} />}
+          <p className="font-medium">{iou ? describeTxn(t).personText : fullTitle}</p>
+          <TxnAmount t={t} className="text-3xl font-semibold" />
+          <p className="text-sm text-muted">{formatDate(t.date)}</p>
+        </Card>
+        <Card className="mt-3">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+            {rows.map(([k, v]) => (
+              <div key={k} className="contents">
+                <dt className="text-muted">{k}</dt>
+                <dd className="min-w-0 break-words">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+        <EntryActions
+          id={t.id}
+          version={t.version}
+          afterDelete={back}
+          label={`${fullTitle}, ${formatINR(BigInt(t.amountPaise))}, ${formatDate(t.date)}`}
         />
       </Main>
     </>
