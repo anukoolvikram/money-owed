@@ -53,7 +53,7 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       {
         // Everything except static build assets and public icons is private.
-        source: "/((?!_next/static|_next/image|icons/|manifest.webmanifest|favicon.ico).*)",
+        source: "/((?!_next/static|_next/image|icons/|splash/|manifest.webmanifest|launch.html|favicon.ico).*)",
         headers: [
           { key: "Cache-Control", value: "private, no-store, max-age=0, must-revalidate" },
           { key: "Vary", value: "Cookie" },

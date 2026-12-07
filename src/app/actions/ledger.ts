@@ -81,9 +81,18 @@ export async function setBudgetAction(input: unknown) {
 
 export async function updateSettingsAction(input: unknown) {
   const r = await runAction((db, o) => set.updateSettings(db, o, input));
-  if (r.ok) {
-    // Theme is a harmless display preference; a cookie lets the layout render it without a flash.
-    (await cookies()).set("ledger_theme", r.data.theme, { httpOnly: false, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 365 });
-  }
+  if (r.ok) await setThemeCookie(r.data.theme);
   return r;
+}
+
+/** Quick light/dark switch: saves only the theme. No data changes, so no page refresh. */
+export async function setThemeAction(theme: unknown) {
+  const r = await runAction((db, o) => set.updateTheme(db, o, theme), { refresh: false });
+  if (r.ok) await setThemeCookie(r.data);
+  return r;
+}
+
+// Theme is a harmless display preference; a cookie lets the layout render it without a flash.
+async function setThemeCookie(theme: string) {
+  (await cookies()).set("ledger_theme", theme, { httpOnly: false, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 365 });
 }

@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { THEME_COOKIE, type ThemePref } from "@/lib/theme";
 import { requireOwnerPage } from "@/server/auth/guard";
 import { db } from "@/server/db/client";
 import { listPeople } from "@/server/services/people";
@@ -15,6 +18,8 @@ import { personColor } from "@/lib/person-color";
 
 export default async function HomePage() {
   const owner = await requireOwnerPage();
+  const savedTheme = (await cookies()).get(THEME_COOKIE)?.value;
+  const themePref: ThemePref = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "system";
   const [people, recent, today] = await Promise.all([
     listPeople(db(), owner),
     listTransactions(db(), owner, {}, 10),
@@ -45,12 +50,15 @@ export default async function HomePage() {
               </h1>
               <p className="text-sm text-muted">{greeting(today)}</p>
             </div>
-            <Link href="/people" className="flex items-center gap-2 rounded-full bg-surface py-1.5 pl-1.5 pr-4 text-sm font-medium shadow-soft">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-ink">
-                <Users size={16} aria-hidden />
-              </span>
-              People
-            </Link>
+            <div className="flex items-center gap-2">
+              <ThemeToggle initial={themePref} />
+              <Link href="/people" className="flex items-center gap-2 rounded-full bg-surface py-1.5 pl-1.5 pr-4 text-sm font-medium shadow-soft">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-ink">
+                  <Users size={16} aria-hidden />
+                </span>
+                People
+              </Link>
+            </div>
           </div>
 
           <p className="mt-7 text-sm text-muted">Net balance</p>

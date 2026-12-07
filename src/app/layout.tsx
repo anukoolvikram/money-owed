@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { Outfit } from "next/font/google";
 import "./globals.css";
+import { splashStartupImages } from "@/lib/splash-screens";
+import { THEME_BG } from "@/lib/theme";
 
 const outfit = Outfit({ subsets: ["latin"], display: "swap", variable: "--font-outfit" });
 
@@ -11,20 +13,27 @@ export const metadata: Metadata = {
   applicationName: "Personal Ledger",
   manifest: "/manifest.webmanifest",
   robots: { index: false, follow: false },
-  appleWebApp: { capable: true, title: "Ledger", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Ledger", statusBarStyle: "default", startupImage: splashStartupImages() },
   icons: { apple: "/icons/apple-touch-icon.png" },
   formatDetection: { telephone: false },
 };
 
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#e4e8f1" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e1015" },
-  ],
-};
+// Status-bar colour follows the saved theme (cookie), or the phone's setting for "system".
+export async function generateViewport(): Promise<Viewport> {
+  const theme = (await cookies()).get("ledger_theme")?.value;
+  return {
+    width: "device-width",
+    initialScale: 1,
+    viewportFit: "cover",
+    themeColor:
+      theme === "light" || theme === "dark"
+        ? THEME_BG[theme]
+        : [
+            { media: "(prefers-color-scheme: light)", color: THEME_BG.light },
+            { media: "(prefers-color-scheme: dark)", color: THEME_BG.dark },
+          ],
+  };
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const theme = (await cookies()).get("ledger_theme")?.value;

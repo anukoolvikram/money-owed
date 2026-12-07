@@ -12,5 +12,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!login|api|_next/static|_next/image|icons/|manifest.webmanifest|favicon.ico|robots.txt).*)"],
+  matcher: ["/((?!login|api|_next/static|_next/image|icons/|splash/|manifest.webmanifest|launch.html|favicon.ico|robots.txt).*)"],
 };

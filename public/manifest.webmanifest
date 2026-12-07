@@ -2,7 +2,7 @@
   "name": "Personal Ledger",
   "short_name": "Ledger",
   "description": "Private expense, budget and IOU tracker",
-  "start_url": "/",
+  "start_url": "/launch.html",
   "scope": "/",
   "display": "standalone",
   "background_color": "#e4e8f1",

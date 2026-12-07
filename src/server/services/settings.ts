@@ -40,3 +40,17 @@ export async function updateSettings(db: Exec, owner: OwnerContext, raw: unknown
     .where(and(eq(ownerSettings.ownerId, owner.ownerId)));
   return parsed.data;
 }
+
+const themeInput = z.enum(["system", "light", "dark"]);
+
+/** Saves only the display theme (used by the quick light/dark switch). */
+export async function updateTheme(db: Exec, owner: OwnerContext, raw: unknown): Promise<Settings["theme"]> {
+  const parsed = themeInput.safeParse(raw);
+  if (!parsed.success) throw validation("Choose system, light or dark.", {});
+  await getSettings(db, owner); // makes sure the settings row exists
+  await db
+    .update(ownerSettings)
+    .set({ theme: parsed.data, updatedAt: new Date() })
+    .where(and(eq(ownerSettings.ownerId, owner.ownerId)));
+  return parsed.data;
+}
