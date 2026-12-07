@@ -27,7 +27,7 @@ export function SpendingChart({ data }: { data: Point[] }) {
                 const p = active && payload?.[0]?.payload as (Point & { day: number }) | undefined;
                 if (!p) return null;
                 return (
-                  <div className="rounded-lg border border-line bg-surface px-2 py-1 text-xs text-ink shadow">
+                  <div className="rounded-full bg-accent px-3 py-1 text-xs text-accent-ink shadow">
                     <div className="text-muted">{formatDate(p.date)}</div>
                     <div className="num font-semibold">{formatINR(BigInt(p.spentPaise))}</div>
                   </div>

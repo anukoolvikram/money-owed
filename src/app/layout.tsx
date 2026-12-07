@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
+import { Outfit } from "next/font/google";
 import "./globals.css";
+
+const outfit = Outfit({ subsets: ["latin"], display: "swap", variable: "--font-outfit" });
 
 export const metadata: Metadata = {
   title: { default: "Personal Ledger", template: "%s · Personal Ledger" },
@@ -18,8 +21,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f6f3" },
-    { media: "(prefers-color-scheme: dark)", color: "#121412" },
+    { media: "(prefers-color-scheme: light)", color: "#e4e8f1" },
+    { media: "(prefers-color-scheme: dark)", color: "#0e1015" },
   ],
 };
 
@@ -27,7 +30,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const theme = (await cookies()).get("ledger_theme")?.value;
   const dataTheme = theme === "light" || theme === "dark" ? theme : undefined;
   return (
-    <html lang="en-IN" data-theme={dataTheme} className="h-full antialiased">
+    <html lang="en-IN" data-theme={dataTheme} className={`${outfit.variable} h-full antialiased`}>
       <body className="min-h-full">{children}</body>
     </html>
   );

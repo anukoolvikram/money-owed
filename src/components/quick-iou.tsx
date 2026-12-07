@@ -1,13 +1,15 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { quickIouAction, updateQuickIouAction } from "@/app/actions/ledger";
 import { Button, Field, inputClass, Select, StatusText, TextInput } from "./client";
 import { cx } from "./ui";
+import { PersonAvatar } from "./person-avatar";
 import { useFresh } from "./fresh-data";
 import { formatINR, parseRupees } from "@/lib/money";
 
-type Person = { id: string; name: string; label: string | null };
+type Person = { id: string; name: string; label: string | null; color?: string | null; netPaise?: string };
 type Kind = "lend" | "borrow";
 export type EditingIou = { id: string; version: number; type: Kind; amount: string; date: string; note: string; personId: string; back: string };
 
@@ -17,17 +19,34 @@ function newKey() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto ? `iou-${crypto.randomUUID()}` : `iou-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-const kindStyle: Record<Kind, { on: string; off: string }> = {
-  lend: { on: "border-in bg-in text-bg", off: "border-in text-in hover:bg-surface-2" },
-  borrow: { on: "border-out bg-out text-bg", off: "border-out text-out hover:bg-surface-2" },
+const kindStyle: Record<Kind, { tile: string; icon: string; hint: string }> = {
+  lend: { tile: "bg-mint", icon: "text-in", hint: "Money you gave" },
+  borrow: { tile: "bg-peach", icon: "text-out", hint: "Money you took" },
 };
 
 /**
  * Lend / Borrow buttons and the form they open.
  * - fixedPerson: used on a person's page, so no person picker is shown.
  * - editing: edits an existing entry (form is always open).
+ * - asDialog: the form opens in a modal dialog instead of below the buttons.
+ * - peopleStrip: (dialog mode) also show a row of people; tapping one opens
+ *   the dialog with that person already chosen.
  */
-export function QuickIou({ today, people, fixedPerson, editing }: { today: string; people: Person[]; fixedPerson?: { id: string; name: string }; editing?: EditingIou }) {
+export function QuickIou({
+  today,
+  people,
+  fixedPerson,
+  editing,
+  asDialog,
+  peopleStrip,
+}: {
+  today: string;
+  people: Person[];
+  fixedPerson?: { id: string; name: string };
+  editing?: EditingIou;
+  asDialog?: boolean;
+  peopleStrip?: boolean;
+}) {
   const router = useRouter();
   const fresh = useFresh();
   const defaultPerson = editing?.personId ?? fixedPerson?.id ?? (people.length ? "" : NEW);
@@ -42,6 +61,61 @@ export function QuickIou({ today, people, fixedPerson, editing }: { today: strin
   const [pending, start] = useTransition();
   const keyRef = useRef(newKey());
   const inFlight = useRef(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  // In dialog mode the native <dialog> follows `kind`: open while a type is chosen.
+  useEffect(() => {
+    const d = dialogRef.current;
+    if (!d) return;
+    if (kind && !d.open) d.showModal();
+    if (!kind && d.open) d.close();
+  }, [kind]);
+
+  function wrap(form: ReactNode) {
+    if (!asDialog) return form;
+    return (
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="qi-title"
+        onCancel={(e) => {
+          e.preventDefault();
+          if (!pending) reset();
+        }}
+        onClick={(e) => {
+          // A tap on the backdrop (outside the panel) closes the dialog.
+          if (e.target === e.currentTarget && !pending) reset();
+        }}
+        className="m-auto max-h-[90dvh] w-[min(92vw,28rem)] overflow-y-auto rounded-[32px] border-0 bg-surface p-0 text-ink shadow-soft"
+      >
+        {kind && (
+          <div className="p-5">
+            <h2 id="qi-title" className="text-xl font-semibold tracking-tight">
+              {kind === "lend" ? "Lend money" : "Borrow money"}
+            </h2>
+            <p className="mb-4 text-sm text-muted">{kind === "lend" ? "You gave money to someone" : "Someone gave money to you"}</p>
+            <div role="group" aria-label="Entry type" className="mb-5 grid grid-cols-2 gap-1 rounded-full bg-surface-2 p-1.5">
+              {(["lend", "borrow"] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={kind === k}
+                  disabled={pending}
+                  onClick={() => setKind(k)}
+                  className={cx(
+                    "min-h-11 rounded-full text-[15px] font-medium transition-colors",
+                    kind === k ? "bg-accent text-accent-ink shadow-soft" : "text-muted hover:text-ink",
+                  )}
+                >
+                  {k === "lend" ? "Lend" : "Borrow"}
+                </button>
+              ))}
+            </div>
+            {form}
+          </div>
+        )}
+      </dialog>
+    );
+  }
 
   function reset() {
     if (editing) return router.push(editing.back);
@@ -117,17 +191,51 @@ export function QuickIou({ today, people, fixedPerson, editing }: { today: strin
               setStatus(null);
               setErrors({});
             }}
-            className={cx("min-h-14 rounded-2xl border-2 text-lg font-semibold transition-colors", kind === k ? kindStyle[k].on : kindStyle[k].off)}
+            className={cx(
+              "flex min-h-32 flex-col items-start justify-between rounded-[28px] p-4 text-left shadow-soft transition active:scale-[0.98]",
+              kindStyle[k].tile,
+              kind === k && !asDialog && "ring-2 ring-ink",
+            )}
           >
-            {k === "lend" ? "Lend" : "Borrow"}
+            <span className={cx("flex h-11 w-11 items-center justify-center rounded-full bg-surface", kindStyle[k].icon)}>
+              {k === "lend" ? <ArrowUpRight size={20} aria-hidden /> : <ArrowDownLeft size={20} aria-hidden />}
+            </span>
+            <span>
+              <span className="block text-lg font-semibold leading-tight">{k === "lend" ? "Lend" : "Borrow"}</span>
+              <span className="block text-sm text-muted">{kindStyle[k].hint}</span>
+            </span>
           </button>
         ))}
       </div>
 
-      {kind && (
+      {peopleStrip && asDialog && people.length > 0 && (
+        <div className="mt-4">
+          <p className="mb-2 px-1 text-sm text-muted">Quick pick</p>
+          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+            {people.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => {
+                  setPersonId(p.id);
+                  setKind("lend");
+                  setStatus(null);
+                  setErrors({});
+                }}
+                className="flex h-14 shrink-0 items-center gap-2 rounded-full bg-surface py-2 pl-2 pr-4 shadow-soft transition active:scale-[0.98]"
+              >
+                <PersonAvatar id={p.id} name={p.name} color={p.color} />
+                <span className="max-w-28 truncate font-medium">{p.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {wrap(kind && (
         <form
           noValidate
-          className="mt-3 space-y-4 rounded-2xl border border-line bg-surface p-4"
+          className={asDialog ? "space-y-4" : "mt-3 space-y-4 rounded-[28px] bg-surface p-5 shadow-soft"}
           onSubmit={(e) => {
             e.preventDefault();
             submit();
@@ -135,7 +243,7 @@ export function QuickIou({ today, people, fixedPerson, editing }: { today: strin
         >
           <Field label="Amount" htmlFor="qi-amount" error={errors.amount}>
             <div className="relative">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xl text-muted" aria-hidden>₹</span>
+              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-2xl text-muted" aria-hidden>₹</span>
               <input
                 id="qi-amount"
                 inputMode="decimal"
@@ -146,7 +254,7 @@ export function QuickIou({ today, people, fixedPerson, editing }: { today: strin
                 onChange={(e) => setAmount(e.target.value)}
                 aria-invalid={errors.amount ? true : undefined}
                 aria-describedby={errors.amount ? "qi-amount-error" : undefined}
-                className={cx(inputClass, "num h-14 pl-8 text-2xl font-semibold")}
+                className={cx(inputClass, "num h-16 pl-9 text-3xl font-semibold")}
               />
             </div>
           </Field>
@@ -162,6 +270,7 @@ export function QuickIou({ today, people, fixedPerson, editing }: { today: strin
                     ))}
                     {!editing && <option value={NEW}>+ Add new person</option>}
                   </Select>
+                  {balanceHint(people.find((p) => p.id === personId))}
                 </Field>
               )}
               {personId === NEW && (
@@ -186,8 +295,16 @@ export function QuickIou({ today, people, fixedPerson, editing }: { today: strin
             <Button type="button" variant="secondary" size="lg" className="flex-1" onClick={reset} disabled={pending}>Cancel</Button>
           </div>
         </form>
-      )}
+      ))}
       {!kind && status?.tone === "ok" && <p className="mt-2 px-1 text-sm text-muted" role="status">{status.text}</p>}
     </div>
   );
+}
+
+/** "Owes you ₹500.00" / "You owe ₹200.00" / "Settled" under the person picker. */
+function balanceHint(p?: Person) {
+  if (!p?.netPaise) return null;
+  const n = BigInt(p.netPaise);
+  const text = n > 0n ? `${p.name} owes you ${formatINR(n)}` : n < 0n ? `You owe ${p.name} ${formatINR(-n)}` : `${p.name} is settled up`;
+  return <p className={cx("px-1 text-sm", n > 0n ? "text-in" : n < 0n ? "text-out" : "text-muted")}>{text}</p>;
 }

@@ -33,7 +33,7 @@ export function Field({
 }
 
 export const inputClass =
-  "block w-full min-h-11 rounded-xl border border-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted/70 aria-[invalid=true]:border-danger";
+  "block w-full min-h-12 rounded-2xl border border-transparent bg-surface-2 px-4 py-2 text-base text-ink placeholder:text-muted/70 focus:border-line focus:bg-surface aria-[invalid=true]:border-danger";
 
 export function TextInput({ error, className, ...p }: ComponentProps<"input"> & { error?: string }) {
   return (
@@ -120,14 +120,14 @@ export function ConfirmDialog({
         e.preventDefault();
         onCancel();
       }}
-      className="m-auto w-[min(92vw,28rem)] rounded-2xl border border-line bg-surface p-0 text-ink"
+      className="m-auto w-[min(92vw,28rem)] rounded-[28px] border-0 bg-surface p-0 text-ink shadow-soft"
     >
       <div className="p-5">
         <h2 id={titleId} className="text-lg font-semibold">
           {title}
         </h2>
         <div className="mt-2 text-[15px] text-ink">{children}</div>
-        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className="mt-6 grid grid-cols-2 gap-2">
           <Button type="button" variant="secondary" onClick={onCancel}>
             Cancel
           </Button>

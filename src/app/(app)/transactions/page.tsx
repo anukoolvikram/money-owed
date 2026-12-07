@@ -73,8 +73,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
             </div>
           </details>
           <div className="flex gap-2">
-            <button type="submit" className="min-h-11 flex-1 rounded-xl bg-accent px-4 font-medium text-accent-ink">Apply</button>
-            {active > 0 && <Link href="/transactions" className="inline-flex min-h-11 items-center rounded-xl border border-line px-4">Clear</Link>}
+            <button type="submit" className="min-h-12 flex-1 rounded-full bg-accent px-5 font-medium text-accent-ink">Apply</button>
+            {active > 0 && <Link href="/transactions" className="inline-flex min-h-12 items-center rounded-full bg-surface px-5 shadow-soft">Clear</Link>}
           </div>
         </form>
 
@@ -88,7 +88,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           )}
           {list.nextCursor && (
             <div className="mt-4 text-center">
-              <Link href={`/transactions?${nextParams}`} className="inline-flex min-h-11 items-center rounded-xl border border-line px-5">Older entries</Link>
+              <Link href={`/transactions?${nextParams}`} className="inline-flex min-h-12 items-center rounded-full bg-surface px-6 shadow-soft">Older entries</Link>
             </div>
           )}
           {f.cursor && (

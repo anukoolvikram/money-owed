@@ -24,6 +24,6 @@ export async function getEntryFormData(db: Exec, owner: OwnerContext, keep: { ac
       .map((c) => ({ id: c.id, name: c.name, kind: c.kind, useCount: c.useCount })),
     people: people
       .filter((p) => !p.archived || p.id === keep.personId)
-      .map((p) => ({ id: p.id, name: p.name, label: p.label, netPaise: p.netPaise })),
+      .map((p) => ({ id: p.id, name: p.name, label: p.label, color: p.color, netPaise: p.netPaise })),
   };
 }

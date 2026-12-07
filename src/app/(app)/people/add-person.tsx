@@ -7,7 +7,7 @@ export function AddPersonPanel({ today, startOpen }: { today: string; startOpen:
   const [open, setOpen] = useState(startOpen);
   if (!open) return <Button variant="secondary" className="w-full" onClick={() => setOpen(true)}>+ Add person</Button>;
   return (
-    <section aria-label="Add person" className="rounded-2xl border border-line bg-surface p-4">
+    <section aria-label="Add person" className="rounded-[28px] bg-surface p-5 shadow-soft">
       <h2 className="mb-3 font-semibold">Add person</h2>
       <PersonForm today={today} />
     </section>

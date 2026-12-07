@@ -136,7 +136,7 @@ export function CsvImportTool({ accounts, expenseCategories, incomeCategories }:
             </Select>
           </Field>
           {mode === "sheet" && (
-            <div className="space-y-3 rounded-xl border border-line p-3">
+            <div className="space-y-3 rounded-[24px] bg-surface-2 p-4">
               <p className="text-sm text-muted">A money direction alone cannot tell a loan from a repayment, so choose what each direction means. Every row is shown in the preview before anything is saved.</p>
               <div className="grid grid-cols-2 gap-2">
                 {colSelect("date", "Date column")}
@@ -196,7 +196,7 @@ export function CsvImportTool({ accounts, expenseCategories, incomeCategories }:
             )}
           </div>
           {preview.rows.length > 0 && (
-            <div className="max-h-96 overflow-auto rounded-xl border border-line">
+            <div className="max-h-96 overflow-auto rounded-[20px] border border-line">
               <table className="w-full text-left text-xs">
                 <thead className="sticky top-0 bg-surface-2"><tr><th className="p-2">Line</th><th className="p-2">Date</th><th className="p-2">Type</th><th className="p-2">Amount</th><th className="p-2">Who/what</th><th className="p-2">Issues</th></tr></thead>
                 <tbody>

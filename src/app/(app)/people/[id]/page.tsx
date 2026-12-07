@@ -68,7 +68,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
           <PersonColorPicker id={person.id} current={color} />
         </Card>
 
-        <details className="mt-6 rounded-2xl border border-line bg-surface">
+        <details className="mt-6 rounded-[28px] bg-surface shadow-soft">
           <summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm text-muted">Edit person</summary>
           <div className="px-4 pb-4">
             <PersonForm today={today} person={person} />

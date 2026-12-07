@@ -5,7 +5,7 @@ import { db } from "@/server/db/client";
 import { listPeople, type PeopleFilter } from "@/server/services/people";
 import { iouTotals } from "@/server/services/ledger-sql";
 import { ownerToday } from "@/server/services/settings";
-import { Badge, Card, cx, EmptyState, Main, Money, PageHeader } from "@/components/ui";
+import { Badge, BigMoney, Card, EmptyState, Main, PageHeader, cx } from "@/components/ui";
 import { AddPersonPanel } from "./add-person";
 import { formatINR } from "@/lib/money";
 import { formatDate } from "@/lib/dates";
@@ -34,23 +34,23 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader title="People & IOUs" />
+      <PageHeader title="Money Owed" />
       <Main>
         <div className="grid grid-cols-2 gap-3">
-          <Card>
+          <section className="rounded-[28px] bg-mint p-5">
             <p className="text-sm text-muted">Owed to me</p>
-            <Money paise={totals.owedToMe} className="text-xl font-semibold" />
-          </Card>
-          <Card>
+            <BigMoney paise={totals.owedToMe} className="block text-xl text-in" />
+          </section>
+          <section className="rounded-[28px] bg-peach p-5">
             <p className="text-sm text-muted">I owe</p>
-            <Money paise={totals.iOwe} className="text-xl font-semibold" />
-          </Card>
+            <BigMoney paise={totals.iOwe} className="block text-xl text-out" />
+          </section>
         </div>
 
-        <nav aria-label="Filter people" className="mt-4 flex gap-2 overflow-x-auto">
+        <nav aria-label="Filter people" className="mt-4 flex gap-1 overflow-x-auto rounded-full bg-surface p-1.5 shadow-soft [scrollbar-width:none]">
           {FILTERS.map((f) => (
             <Link key={f.key} href={qs(f.key)} aria-current={filter === f.key ? "page" : undefined}
-              className={cx("inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-[15px]", filter === f.key ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface")}>
+              className={cx("inline-flex min-h-11 flex-1 shrink-0 items-center justify-center rounded-full px-2 text-[15px] transition-colors", filter === f.key ? "bg-accent font-medium text-accent-ink" : "text-muted hover:text-ink")}>
               {f.label}
             </Link>
           ))}
@@ -58,8 +58,8 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
         <form method="get" className="mt-3 flex gap-2" role="search">
           {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
           <label htmlFor="pq" className="sr-only">Search people</label>
-          <input id="pq" name="q" type="search" defaultValue={sp.q} placeholder="Search people" className="min-h-11 flex-1 rounded-xl border border-line bg-surface px-3" />
-          <button className="min-h-11 rounded-xl border border-line px-4">Search</button>
+          <input id="pq" name="q" type="search" defaultValue={sp.q} placeholder="Search people" className="min-h-12 flex-1 rounded-full bg-surface px-5 shadow-soft" />
+          <button className="min-h-12 rounded-full bg-accent px-5 text-accent-ink">Search</button>
         </form>
 
         <div className="mt-4">
